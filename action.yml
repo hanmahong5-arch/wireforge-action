@@ -1,0 +1,52 @@
+name: 'Wireforge SR2026 Address Check'
+description: >-
+  Offline CI gate: fail the build when outbound ISO 20022 payment messages are
+  not SR2026 structured-address ready (TwnNm + Ctry in dedicated fields). A
+  structural presence DETECTOR for the one cited CBPR+ SR2026 rule — not a full
+  CBPR+ validation and not a certification.
+author: 'Wireforge Contributors'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  path:
+    description: >-
+      File(s) or a directory to scan. A directory is scanned one level for
+      *.xml. Space-separate multiple paths.
+    required: true
+  version:
+    description: 'wireforge-core release tag that provides the wf binary.'
+    required: false
+    default: 'v0.1.0'
+  fail-on-noncompliant:
+    description: >-
+      Fail the job when any message is non-compliant. Set to "false" to
+      report-only; unreadable / unparseable inputs still fail the job.
+    required: false
+    default: 'true'
+
+outputs:
+  gate:
+    description: 'all_compliant | found_non_compliant | had_errors'
+    value: ${{ steps.scan.outputs.gate }}
+  exit-code:
+    description: 'Diff-style gate code: 0 compliant, 1 non-compliant, 2 uncheckable.'
+    value: ${{ steps.scan.outputs.exit-code }}
+  scanned:
+    description: 'Number of messages scanned.'
+    value: ${{ steps.scan.outputs.scanned }}
+  non-compliant:
+    description: 'Number of non-compliant messages.'
+    value: ${{ steps.scan.outputs.non-compliant }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: scan
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/scripts/run.sh"
+      env:
+        WF_VERSION: ${{ inputs.version }}
+        WF_PATH: ${{ inputs.path }}
+        WF_FAIL_ON_NONCOMPLIANT: ${{ inputs.fail-on-noncompliant }}
